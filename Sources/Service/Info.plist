@@ -43,8 +43,6 @@
 			<string>MacDivvun</string>
 			<key>NSSpellChecker</key>
 			<string>MacDivvun</string>
-			<key>NSGrammarChecker</key>
-			<string>MacDivvun</string>
 		</dict>
 	</array>
 	<key>SENTRY_DSN</key>

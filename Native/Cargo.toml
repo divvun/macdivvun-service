@@ -1,0 +1,28 @@
+# The one native library both programs link: Divvun Runtime's C interface, which
+# its Swift package calls, and the reader for the older installers' spellers.
+#
+# Cargo.lock is what pins Divvun Runtime. To move to a newer one:
+#     cargo update --manifest-path Native/Cargo.toml -p divvun-runtime
+[package]
+name = "macdivvun-native"
+version = "2.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "macdivvun_native"
+crate-type = ["staticlib"]
+
+[dependencies]
+divvun-runtime = { git = "https://github.com/divvun/divvun-runtime", branch = "main", default-features = false, features = ["ffi", "mod-divvun"] }
+divvun-fst = { git = "https://github.com/divvun/divvunspell", default-features = false, features = ["fs", "compression"] }
+serde_json = "1"
+
+[dev-dependencies]
+box-format = { git = "https://github.com/bbqsrc/box", default-features = false, features = ["writer"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+strip = "debuginfo"

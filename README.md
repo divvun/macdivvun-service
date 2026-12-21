@@ -1,38 +1,63 @@
-# MacDivvun.service
+# MacDivvun
 
-macOS background `NSApplication` that hosts an `NSSpellServer` for spell- *and* grammar-checking bundles produced by [divvun-runtime](https://github.com/divvun/divvun-runtime). Installs to `/Library/Services` and registers per-locale checkers discovered from `<locale>.bundle/Contents/Resources/<locale>.drb` directories alongside it. Ships with a SwiftUI companion app (`MacDivvunPreferences.app`) for per-locale ignored-grammar-rule toggles and as the feedback host. When Accessibility access is granted, the service shows a small floating "Report" button next to flagged words in any app that exposes its text via AX (most native Cocoa apps + MS Office).
+System-wide spelling and grammar checking on macOS for the languages whose proofing tools are installed. Two programs:
 
-## Requirements
+- **MacDivvun.service** serves spelling and grammar to every app through `NSSpellServer`. macOS starts it when an app first needs it. It installs in `/Library/Services`.
+- **MacDivvunPreferences.app** turns off individual grammar rules, language by language.
 
-- macOS 12.0+
-- Xcode 26
-- `xcodegen` (`brew install xcodegen`)
-- A built `libdivvun_runtime.a` at `Vendor/libdivvun_runtime.a` (symlink to `divvun-runtime/target/release/libdivvun_runtime.a` during development)
-- The matching C header at `Vendor/divvun_runtime.h` (symlink to `divvun-runtime/bindings/c/divvun_runtime.h`)
+The checking is done by [divvun-runtime](https://github.com/divvun/divvun-runtime).
 
-## Build
+## Where languages come from
+
+The proofing installers, built by [divvun-actions](https://github.com/divvun/divvun-actions), put one bundle per language in a Services folder:
+
+```
+/Library/Services/no.divvun.proofing.<tag>.bundle/
+    Contents/Info.plist                  names the language to macOS
+    Contents/Resources/<tag>.drb         what checks it
+```
+
+A bundle can hold more `.drb` files, one for each variant of the speller, such as `crk-Cans.drb` beside `crk.drb`. Each is a language of its own, by its name.
+
+Both programs read `~/Library/Services` first and then `/Library/Services`. When a language is in both, the first is used. Installs, updates and removals are picked up within a few seconds.
+
+- **macOS offers a language only if a bundle's Info.plist names it**, under `NSServices`, with `NSSpellChecker` and `NSPortName` set to `MacDivvun` and the `.drb`'s name in `NSLanguages`. MacDivvun cannot offer one by itself. A name there that has no `.drb`, such as `smj-SE`, is served by the bundle's main one, `<tag>.drb`. `/System/Library/CoreServices/pbs -read_bundle <bundle>` shows what macOS reads.
+- **Spelling** uses the bundle's `speller` pipeline, or its default pipeline if it has none.
+- **Grammar** uses the default pipeline. It is loaded in the background when an app first asks for grammar, which can take some seconds and hundreds of megabytes, and let go of after ten minutes unused. If it does not load, spelling goes on and the log says why.
+- **Spellers from before the proofing bundles**, any `.bundle` with a `.zhfst` or `.bhfst` whose Info.plist offers a language in MacDivvun's name, are used for languages with no proofing bundle, or one that cannot spell.
+
+## Building
+
+Needs macOS with Xcode 26 or later, `xcodegen` and a Rust toolchain.
 
 ```sh
-sh ./scripts/build.sh
+scripts/native.sh      # Divvun Runtime, for both architectures, into Vendor/
+scripts/build.sh       # both programs, unsigned, into build/programs/
+scripts/test.sh        # the tests
 ```
 
-Produces an unsigned `./MacDivvun.service`. Signing, notarization, and packaging are handled by the downstream installer pipeline.
-
-## Develop in Xcode
+`Native/Cargo.lock` pins the commit of Divvun Runtime, and so of its Swift package. To move to its latest:
 
 ```sh
-Vendor/pkgconfig/generate.sh
-xcodegen generate
-open MacDivvun.xcodeproj
+cargo update --manifest-path Native/Cargo.toml -p divvun-runtime
 ```
 
-`MacDivvun.xcodeproj` is generated from `project.yml` and not committed.
+To try a checkout's changes before they land, run `DIVVUN_RUNTIME=<checkout> scripts/native.sh`.
 
-## Layout
+To work in Xcode, run `scripts/native.sh`, then `xcodegen generate`, and open `MacDivvun.xcodeproj`. The project is generated from `project.yml`: edit that instead.
 
+## Trying a build beside an installed MacDivvun
+
+```sh
+scripts/try.sh <folder of proofing bundles>
 ```
-Sources/             Swift sources + Info.plist + Assets
-Vendor/              libdivvun_runtime.a, divvun_runtime.h, pkgconfig/
-scripts/build.sh     Build entry point
-project.yml          xcodegen manifest
+
+It offers those languages under a name that no installed bundle uses, so apps go on using the installed MacDivvun.
+
+Xcode registers what it builds with LaunchServices, and macOS then prefers it to the installed MacDivvun. The scripts undo that. After building in Xcode itself, run `scripts/unregister.sh`.
+
+## Logs
+
+```sh
+log show --predicate 'subsystem == "no.divvun.MacDivvun"' --info --last 1h
 ```

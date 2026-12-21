@@ -1,9 +1,10 @@
+import DivvunRuntime
 import SwiftUI
 
 struct ContentView: View {
-    @State private var spellers: [InstalledSpeller] = []
-    @State private var selection: InstalledSpeller.ID?
-    @State private var ruleStates: [InstalledSpeller.ID: RuleState] = [:]
+    @State private var bundles: [ProofingBundle] = []
+    @State private var selection: ProofingBundle.ID?
+    @State private var ruleStates: [ProofingBundle.ID: RuleState] = [:]
     private let store = IgnoredRulesStore()
 
     var body: some View {
@@ -15,14 +16,15 @@ struct ContentView: View {
             }
         }
         .onAppear(perform: reload)
+        .onChange(of: selection) { _ in loadSelectedRules() }
     }
 
     @available(macOS 13, *)
     @ViewBuilder
     private var modernLayout: some View {
         NavigationSplitView {
-            List(spellers, selection: $selection) { speller in
-                row(for: speller).tag(speller.id as InstalledSpeller.ID?)
+            List(bundles, selection: $selection) { bundle in
+                row(for: bundle).tag(bundle.id as ProofingBundle.ID?)
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 240)
         } detail: {
@@ -33,8 +35,8 @@ struct ContentView: View {
     @ViewBuilder
     private var legacyLayout: some View {
         NavigationView {
-            List(spellers, selection: $selection) { speller in
-                row(for: speller).tag(speller.id as InstalledSpeller.ID?)
+            List(bundles, selection: $selection) { bundle in
+                row(for: bundle).tag(bundle.id as ProofingBundle.ID?)
             }
             .frame(minWidth: 200)
             detailPane(for: selection)
@@ -42,28 +44,31 @@ struct ContentView: View {
     }
 
     @ViewBuilder
-    private func row(for speller: InstalledSpeller) -> some View {
+    private func row(for bundle: ProofingBundle) -> some View {
         VStack(alignment: .leading) {
-            Text(displayName(for: speller.locale))
-            Text(speller.locale).font(.caption).foregroundStyle(.secondary)
+            Text(displayName(for: bundle.tag))
+            Text(bundle.tag).font(.caption).foregroundStyle(.secondary)
         }
     }
 
-    private func displayName(for locale: String) -> String {
-        Locale.current.localizedString(forIdentifier: locale) ?? locale
+    /// A private-use part, such as that of `et-x-plamk`, has no name of its own.
+    private func displayName(for tag: String) -> String {
+        let parts = tag.components(separatedBy: "-x-")
+        let name = Locale.current.localizedString(forIdentifier: parts[0]) ?? parts[0]
+        return parts.count > 1 ? "\(name) (\(parts[1]))" : name
     }
 
     @ViewBuilder
-    private func detailPane(for id: InstalledSpeller.ID?) -> some View {
+    private func detailPane(for id: ProofingBundle.ID?) -> some View {
         if let id = id,
-           let speller = spellers.first(where: { $0.id == id }),
+           let bundle = bundles.first(where: { $0.id == id }),
            let state = ruleStates[id] {
-            detail(for: speller, state: state)
-        } else if spellers.isEmpty {
+            detail(for: bundle, state: state)
+        } else if bundles.isEmpty {
             emptyState(
-                title: "No speller bundles installed",
+                title: "No proofing tools installed",
                 systemImage: "questionmark.folder",
-                message: "Drop a <lang>.bundle into ~/Library/Services or /Library/Services."
+                message: "Install the proofing tools for a language to see it here."
             )
         } else {
             emptyState(title: "Pick a language", systemImage: "globe", message: nil)
@@ -96,21 +101,21 @@ struct ContentView: View {
     }
 
     @ViewBuilder
-    private func detail(for speller: InstalledSpeller, state: RuleState) -> some View {
+    private func detail(for bundle: ProofingBundle, state: RuleState) -> some View {
         switch state {
         case .loading:
             ProgressView().controlSize(.large)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .error(let message):
-            emptyState(title: "Couldn't load \(displayName(for: speller.locale))",
+            emptyState(title: "Couldn't load \(displayName(for: bundle.tag))",
                        systemImage: "exclamationmark.triangle",
                        message: message)
         case .loaded(let rules, var ignored):
             VStack(spacing: 0) {
                 List {
-                    Section(header: Text("Grammar rules for \(displayName(for: speller.locale))")) {
+                    Section(header: Text("Grammar rules for \(displayName(for: bundle.tag))")) {
                         if rules.isEmpty {
-                            Text("This bundle reports no grammar rules.")
+                            Text("There is no grammar checker for this language.")
                                 .foregroundStyle(.secondary)
                         }
                         ForEach(rules, id: \.id) { rule in
@@ -119,8 +124,8 @@ struct ContentView: View {
                                 set: { enabled in
                                     if enabled { ignored.remove(rule.id) }
                                     else { ignored.insert(rule.id) }
-                                    store.setIgnored(ignored, for: speller.locale)
-                                    ruleStates[speller.id] = .loaded(rules: rules, ignored: ignored)
+                                    store.setIgnored(ignored, for: bundle.tag)
+                                    ruleStates[bundle.id] = .loaded(rules: rules, ignored: ignored)
                                 }
                             )) {
                                 VStack(alignment: .leading) {
@@ -137,47 +142,35 @@ struct ContentView: View {
     }
 
     private func reload() {
-        spellers = BundleDiscovery.discover()
-        if selection == nil { selection = spellers.first?.id }
-        for speller in spellers where ruleStates[speller.id] == nil {
-            loadRules(for: speller)
-        }
+        bundles = ProofingBundle.installed()
+        if selection == nil { selection = bundles.first?.id }
+        loadSelectedRules()
     }
 
-    private func loadRules(for speller: InstalledSpeller) {
-        ruleStates[speller.id] = .loading
-        let storedIgnored = store.ignored(for: speller.locale)
-        let drbPath = speller.drbURL.path
-        let preferredLocales = preferredUILocales()
+    /// Reading a language's rules loads its whole grammar checker, so only the
+    /// language being looked at has it done.
+    private func loadSelectedRules() {
+        guard let bundle = bundles.first(where: { $0.id == selection }), ruleStates[bundle.id] == nil else { return }
+        let ignored = store.ignored(for: bundle.tag)
+        guard bundle.mayCheckGrammar else {
+            ruleStates[bundle.id] = .loaded(rules: [], ignored: ignored)
+            return
+        }
+        ruleStates[bundle.id] = .loading
         Task.detached(priority: .userInitiated) {
+            let state: RuleState
             do {
-                let drb = try Bundle.fromPath(drbPath)
-                let raw = try drb.errorPreferences(locales: preferredLocales)
-                let rules = raw
-                    .filter { !isSpellError($0.key) }
+                let rules = try PipelineBundle.fromBundle(bundle.url.path)
+                    .errorPreferences(locales: messageLocales())
+                    .filter { $0.key != TextError.unknownWord }
                     .map { Rule(id: $0.key, title: $0.value) }
                     .sorted { $0.title.localizedCompare($1.title) == .orderedAscending }
-                await MainActor.run {
-                    ruleStates[speller.id] = .loaded(rules: rules, ignored: storedIgnored)
-                }
+                state = .loaded(rules: rules, ignored: ignored)
             } catch {
-                await MainActor.run {
-                    ruleStates[speller.id] = .error(message: error.localizedDescription)
-                }
+                state = .error(message: error.localizedDescription)
             }
+            await MainActor.run { ruleStates[bundle.id] = state }
         }
-    }
-
-    private func preferredUILocales() -> [String] {
-        var seen = Set<String>()
-        var out: [String] = []
-        for tag in Locale.preferredLanguages + ["en"] {
-            let canonical = Locale(identifier: tag).identifier
-            if seen.insert(canonical).inserted {
-                out.append(canonical)
-            }
-        }
-        return out
     }
 }
 

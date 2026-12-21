@@ -1,0 +1,5 @@
+[env]
+MACOSX_DEPLOYMENT_TARGET = "12.0"
+# Without this, the build links whatever liblzma pkg-config finds, such as
+# Homebrew's, which the user's Mac does not have.
+LZMA_API_STATIC = "1"

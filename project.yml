@@ -12,51 +12,53 @@ settings:
   base:
     SWIFT_VERSION: "5.10"
     MACOSX_DEPLOYMENT_TARGET: "12.0"
+    ARCHS: arm64 x86_64
+    # scripts/build.sh sets the build number, which has to be above 1.x's 5.
+    MARKETING_VERSION: "2.0.0"
+    CURRENT_PROJECT_VERSION: "6"
     ENABLE_HARDENED_RUNTIME: YES
     CLANG_ENABLE_MODULES: YES
     SWIFT_STRICT_CONCURRENCY: complete
     SWIFT_TREAT_WARNINGS_AS_ERRORS: NO
     GCC_TREAT_WARNINGS_AS_ERRORS: NO
     DEAD_CODE_STRIPPING: YES
-    SWIFT_OBJC_BRIDGING_HEADER: Sources/MacDivvun-Bridging-Header.h
-    HEADER_SEARCH_PATHS:
-      - $(SRCROOT)/Vendor
+    # libdivvun_runtime.a, which DivvunRuntime's module map asks for by name.
+    LIBRARY_SEARCH_PATHS: $(SRCROOT)/Vendor/lib
     OTHER_LDFLAGS:
-      - $(SRCROOT)/Vendor/libdivvun_runtime.a
-      - -lsqlite3
       - -liconv
-      - -lc++
       - -framework
-      - CoreML
-      - -framework
-      - Accelerate
+      - CoreGraphics
 
 packages:
   Sentry:
     url: https://github.com/getsentry/sentry-cocoa
     from: "8.40.0"
+  # Both come from scripts/native.sh.
+  DivvunRuntime:
+    path: Vendor/DivvunRuntime
 
 targets:
   MacDivvun:
     type: application
     platform: macOS
     sources:
-      - path: Sources
+      - path: Sources/Service
         excludes:
           - Info.plist
-          - Preferences/**
+      - path: Sources/Shared
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: no.divvun.MacDivvun
         PRODUCT_NAME: MacDivvun
         WRAPPER_EXTENSION: service
-        INFOPLIST_FILE: Sources/Info.plist
-        MARKETING_VERSION: "2.0.0"
-        CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_FILE: Sources/Service/Info.plist
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/Service/MacDivvun-Bridging-Header.h
+        HEADER_SEARCH_PATHS: $(SRCROOT)/Native/include
         ENABLE_USER_SCRIPT_SANDBOXING: NO
     dependencies:
       - package: Sentry
         product: Sentry
+      - package: DivvunRuntime
 
   MacDivvunPreferences:
     type: application
@@ -65,16 +67,54 @@ targets:
       - path: Sources/Preferences
         excludes:
           - Info.plist
-      - path: Sources/DivvunRuntime.swift
-      - path: Sources/IgnoredRulesStore.swift
-      - path: Sources/SpellGrammar.swift
-      - path: Sources/FeedbackKind.swift
-      - path: Sources/Assets.xcassets
+      - path: Sources/Shared
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: no.divvun.MacDivvunPreferences
         PRODUCT_NAME: MacDivvunPreferences
         INFOPLIST_FILE: Sources/Preferences/Info.plist
-        MARKETING_VERSION: "2.0.0"
-        CURRENT_PROJECT_VERSION: "1"
         ENABLE_USER_SCRIPT_SANDBOXING: NO
+    dependencies:
+      - package: DivvunRuntime
+
+  # The service's own sources, all but its entry point and its user interface.
+  MacDivvunTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests
+      - path: Sources/Service
+        includes:
+          - BundlesWatcher.swift
+          - Checked.swift
+          - Engine.swift
+          - InstalledLanguage.swift
+          - OldSpellerBundle.swift
+          - Proofer.swift
+          - Proofers.swift
+          - SpellServerDelegate.swift
+          - TextChecker.swift
+          - Worker.swift
+      - path: Sources/Shared
+        includes:
+          - MessageLocales.swift
+          - ProofingBundle.swift
+          - TextError.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: no.divvun.MacDivvunTests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/Service/MacDivvun-Bridging-Header.h
+        HEADER_SEARCH_PATHS: $(SRCROOT)/Native/include
+    dependencies:
+      - package: DivvunRuntime
+
+schemes:
+  MacDivvun:
+    build:
+      targets:
+        MacDivvun: all
+        MacDivvunPreferences: all
+        MacDivvunTests: [test]
+    test:
+      targets: [MacDivvunTests]

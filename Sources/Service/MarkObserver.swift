@@ -55,7 +55,7 @@ final class MarkObserver {
         currentApp = app
         currentFocusedElement = nil
         onUpdate(nil)
-        guard let app = app, app.bundleIdentifier != Foundation.Bundle.main.bundleIdentifier else { return }
+        guard let app = app, app.bundleIdentifier != Bundle.main.bundleIdentifier else { return }
         guard AccessibilityClient.isTrusted() else { return }
 
         var observer: AXObserver?
