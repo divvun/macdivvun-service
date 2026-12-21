@@ -56,6 +56,16 @@ It offers those languages under a name that no installed bundle uses, so apps go
 
 Xcode registers what it builds with LaunchServices, and macOS then prefers it to the installed MacDivvun. The scripts undo that. After building in Xcode itself, run `scripts/unregister.sh`.
 
+## Releasing
+
+1. `scripts/native.sh`
+2. `MACDIVVUN_VERSION=<version> scripts/build.sh`
+3. Sign `build/programs/MacDivvun.service` and `build/programs/MacDivvunPreferences.app` with a Developer ID Application certificate and the hardened runtime. Neither needs entitlements. Notarise and staple both.
+4. `scripts/installer.sh`, which needs [outto](https://github.com/divvun/outto) on `PATH`. It packs both programs as `installer/outto.macos.toml` says, into `build/MacDivvun.app`.
+5. Sign, notarise and staple `build/MacDivvun.app`.
+
+The installer replaces MacDivvun 1.x in place and needs no restart.
+
 ## Logs
 
 ```sh

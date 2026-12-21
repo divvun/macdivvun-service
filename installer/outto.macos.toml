@@ -1,0 +1,58 @@
+# The MacDivvun installer. scripts/installer.sh fills in the version and gives
+# this to outto together with a folder holding both programs.
+
+[package]
+id = "no.divvun.MacDivvun"
+name = "MacDivvun"
+version = "@VERSION@"
+publisher = "Universitetet i Tromsø - Norges arktiske universitet"
+url = "https://divvun.no/"
+default_dir = "#{library}/Services/MacDivvun.service"
+min_macos_version = "12.0"
+
+[privileges]
+required = "admin"
+
+[upgrade]
+policy = "overwrite"
+
+# MacDivvun 1.x is in this same place, so this replaces it whole.
+[[files]]
+source = "MacDivvun.service"
+dest = "#{library}/Services"
+bundle = true
+overwrite = "always"
+
+[[files]]
+source = "MacDivvunPreferences.app"
+dest = "#{applications}"
+bundle = true
+overwrite = "always"
+
+# The copies keep the owner the files had where they were built. Whoever owns a
+# service can change what runs in every user's session.
+[[run]]
+phase = "after_install"
+command = "/usr/sbin/chown"
+arguments = "-R root:wheel #{library}/Services/MacDivvun.service #{applications}/MacDivvunPreferences.app"
+required = true
+
+# macOS starts the service when an app needs it, so there is no launchd job to
+# load. Ending the old one, in every session, is what makes the new one start.
+# This fails, harmlessly, when none is running.
+[[run]]
+phase = "after_install"
+command = "/usr/bin/pkill"
+arguments = "-f /Services/MacDivvun.service/Contents/MacOS/MacDivvun"
+
+[[run]]
+phase = "after_uninstall"
+command = "/usr/bin/pkill"
+arguments = "-f /Services/MacDivvun.service/Contents/MacOS/MacDivvun"
+
+# MacDivvun 1.x came as a .pkg, whose receipt would go on saying it is installed.
+# 1.0.0 could also be installed for one user, and macOS may start that copy.
+[[retire]]
+name = "MacDivvun 1.x"
+pkg_receipts = ["no.divvun.MacDivvun"]
+paths = ["#{user_library}/Services/MacDivvun.service"]

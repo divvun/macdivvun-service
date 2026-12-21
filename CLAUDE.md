@@ -18,6 +18,7 @@ README.md says what the two programs do, where languages come from, how to build
 - `Native/`: a Rust static library: Divvun Runtime's C interface and a reader for the old spellers. `Cargo.lock` pins the runtime.
 - `scripts/`: README.md says what each is for. `unregister.sh` matters: a build that stays registered with LaunchServices is started in place of the installed MacDivvun.
 - `Tests/`: the service's tests. `cargo run --example fixtures`, in `Native/`, writes `Tests/Fixtures`.
+- `installer/outto.macos.toml`: the installer.
 
 ## What macOS expects
 
