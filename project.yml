@@ -16,6 +16,9 @@ settings:
     # scripts/build.sh sets the build number, which has to be above 1.x's 5.
     MARKETING_VERSION: "2.0.0"
     CURRENT_PROJECT_VERSION: "6"
+    # Where the feedback form sends its reports. While this is empty, neither
+    # program offers to report anything.
+    FEEDBACK_ENDPOINT: ""
     ENABLE_HARDENED_RUNTIME: YES
     CLANG_ENABLE_MODULES: YES
     SWIFT_STRICT_CONCURRENCY: complete

@@ -38,6 +38,7 @@ README.md says what the two programs do, where languages come from, how to build
 
 - `Tests/InstalledTests.swift` writes out the path the proofing installers use. If it has to change, every program that reads the bundles does too.
 - `MacDivvun.xcodeproj` is generated. Edit `project.yml`.
+- `FEEDBACK_ENDPOINT` in `project.yml` is empty because there is no server for reports yet. Setting it turns on every part of the feedback feature.
 - What a user writes is private: log no text, word or suggestion publicly.
 - Delete code rather than commenting it out or marking it deprecated.
 - Comment only what the code cannot say.

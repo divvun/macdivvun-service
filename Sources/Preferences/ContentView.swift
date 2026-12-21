@@ -136,7 +136,7 @@ struct ContentView: View {
                         }
                     }
                 }
-                AccessibilitySettings().padding(8)
+                if Feedback.endpoint != nil { AccessibilitySettings().padding(8) }
             }
         }
     }

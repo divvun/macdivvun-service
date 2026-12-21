@@ -9,25 +9,27 @@ struct MacDivvunPreferencesApp: App {
             ContentView()
                 .frame(minWidth: 540, minHeight: 480)
                 .sheet(item: $feedbackPrefill) { prefill in
-                    FeedbackSheet(prefill: prefill) {
-                        feedbackPrefill = nil
+                    if let endpoint = Feedback.endpoint {
+                        FeedbackSheet(prefill: prefill, endpoint: endpoint) { feedbackPrefill = nil }
                     }
                 }
                 .onOpenURL { url in
-                    if url.scheme == FeedbackURL.scheme, let parsed = FeedbackURL.parse(url) {
+                    if Feedback.endpoint != nil, let parsed = FeedbackURL.parse(url) {
                         feedbackPrefill = parsed
                     }
                 }
         }
         .commands {
             CommandGroup(replacing: .help) {
-                Button("Report a Suggestion…") {
-                    feedbackPrefill = FeedbackPrefill(kind: .suggestion)
+                if Feedback.endpoint != nil {
+                    Button("Report a Suggestion…") {
+                        feedbackPrefill = FeedbackPrefill(kind: .suggestion)
+                    }
+                    Button("Suggest a Missing Word…") {
+                        feedbackPrefill = FeedbackPrefill(kind: .missingWord)
+                    }
+                    Divider()
                 }
-                Button("Suggest a Missing Word…") {
-                    feedbackPrefill = FeedbackPrefill(kind: .missingWord)
-                }
-                Divider()
                 Button("MacDivvun on GitHub") {
                     if let url = URL(string: "https://github.com/divvun/macdivvun-service") {
                         NSWorkspace.shared.open(url)

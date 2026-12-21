@@ -2,6 +2,7 @@ import SwiftUI
 
 struct FeedbackSheet: View {
     let prefill: FeedbackPrefill
+    let endpoint: URL
     let onClose: () -> Void
 
     @State private var word: String
@@ -17,8 +18,9 @@ struct FeedbackSheet: View {
         case failed(String)
     }
 
-    init(prefill: FeedbackPrefill, onClose: @escaping () -> Void) {
+    init(prefill: FeedbackPrefill, endpoint: URL, onClose: @escaping () -> Void) {
         self.prefill = prefill
+        self.endpoint = endpoint
         self.onClose = onClose
         _word = State(initialValue: prefill.word ?? "")
         _paragraph = State(initialValue: prefill.paragraph ?? "")
@@ -119,7 +121,7 @@ struct FeedbackSheet: View {
         status = .sending
         Task {
             do {
-                try await FeedbackClient.submit(FeedbackClient.makePayload(prefill: prefilled, comment: comment.isEmpty ? nil : comment))
+                try await FeedbackClient.submit(FeedbackClient.makePayload(prefill: prefilled, comment: comment.isEmpty ? nil : comment), to: endpoint)
                 await MainActor.run { status = .sent }
             } catch {
                 await MainActor.run { status = .failed(error.localizedDescription) }

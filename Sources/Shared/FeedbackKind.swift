@@ -1,5 +1,12 @@
 import Foundation
 
+enum Feedback {
+    /// Where reports are sent. Neither program offers to send one without it. It
+    /// comes from `FEEDBACK_ENDPOINT` in project.yml.
+    static let endpoint = (Bundle.main.object(forInfoDictionaryKey: "MacDivvunFeedbackEndpoint") as? String)
+        .flatMap(URL.init(string:))
+}
+
 enum FeedbackKind: String, Sendable {
     case suggestion
     case missingWord = "missing-word"

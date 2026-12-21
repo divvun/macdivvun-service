@@ -25,7 +25,7 @@
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright © 2026 Divvun</string>
 	<key>MacDivvunFeedbackEndpoint</key>
-	<string>https://feedback.divvun.no/v1/macdivvun</string>
+	<string>$(FEEDBACK_ENDPOINT)</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

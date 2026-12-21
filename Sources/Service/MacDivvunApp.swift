@@ -69,8 +69,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         prefsObserver?.start()
 
         installStatusItem()
-        installOverlay()
-        installMarkObserver()
+        if Feedback.endpoint != nil {
+            installOverlay()
+            installMarkObserver()
+        }
 
         log.info("\(Service.vendor, privacy: .public) running")
         server.run()
@@ -97,8 +99,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.button?.image = NSImage(systemSymbolName: "a.book.closed",
                                      accessibilityDescription: Service.vendor)
         let menu = NSMenu()
-        menu.addItem(withTitle: "Report a Suggestion…", action: #selector(reportFromStatus), keyEquivalent: "").target = self
-        menu.addItem(.separator())
+        if Feedback.endpoint != nil {
+            menu.addItem(withTitle: "Report a Suggestion…", action: #selector(reportFromStatus), keyEquivalent: "").target = self
+            menu.addItem(.separator())
+        }
         menu.addItem(withTitle: "Open Preferences…", action: #selector(openPrefs), keyEquivalent: "").target = self
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit MacDivvun", action: #selector(quit), keyEquivalent: "q").target = self
