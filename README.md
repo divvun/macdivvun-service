@@ -71,3 +71,7 @@ The installer replaces MacDivvun 1.x in place and needs no restart.
 ```sh
 log show --predicate 'subsystem == "no.divvun.MacDivvun"' --info --last 1h
 ```
+
+## License
+
+Licensed under either of the [Apache License, Version 2.0](LICENSE-APACHE) or the [MIT license](LICENSE-MIT), at your option.
