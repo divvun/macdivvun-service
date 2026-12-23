@@ -34,7 +34,7 @@ final class TextChecker {
     /// Whether the pipeline loads, which this does if nothing has yet.
     var isUsable: Bool { lock.withLock { load() != nil } }
 
-    /// None, if the pipeline does not load.
+    /// None, if the pipeline does not load, or fails on the text.
     func errors(in text: String) throws -> [TextError] {
         try lock.withLock {
             if text.isEmpty { return [] }
@@ -42,10 +42,17 @@ final class TextChecker {
             guard let start = load() else { return [] }
             let check = try self.check ?? start(ignored)
             self.check = check
-            let length = (text as NSString).length
-            let errors = try check(text)
-                .filter { $0.range.length > 0 && NSMaxRange($0.range) <= length }
-                .sorted { $0.range.location < $1.range.location }
+            let errors: [TextError]
+            do {
+                let length = (text as NSString).length
+                errors = try check(text)
+                    .filter { $0.range.length > 0 && NSMaxRange($0.range) <= length }
+                    .sorted { $0.range.location < $1.range.location }
+            } catch {
+                log.error("\(self.bundle.tag, privacy: .public): the default pipeline failed on a text, so is loaded again for the next: \(error.localizedDescription, privacy: .private)")
+                letGo()
+                errors = []
+            }
             last = Checked(text: text, findings: errors, range: \.range)
             return errors
         }
@@ -73,14 +80,18 @@ final class TextChecker {
         return start
     }
 
+    /// Every pipeline started from a bundle has the same threads, and one that
+    /// died with a text answers none after it. So the bundle goes too.
+    private func letGo() {
+        start = nil
+        check = nil
+    }
+
     private func stayUntilIdle() {
         lettingGo?.cancel()
         let work = DispatchWorkItem { [weak self] in
             guard let self = self else { return }
-            self.lock.withLock {
-                self.start = nil
-                self.check = nil
-            }
+            self.lock.withLock { self.letGo() }
         }
         lettingGo = work
         DispatchQueue.global().asyncAfter(deadline: .now() + idleLimit, execute: work)

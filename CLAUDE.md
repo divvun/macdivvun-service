@@ -34,6 +34,7 @@ README.md says what the two programs do, where languages come from, how to build
 - `fromBundle` opens a `.drb`. `fromPath` is for an unpacked one.
 - `spell.suggest` counts in bytes of UTF-8, and `divvun.suggest` in UTF-16 code units when asked for `utf-16`. `NSRange` is in UTF-16.
 - Checking a word takes about 0.05 ms and suggesting for it about 90 ms, so a check asks for no suggestions.
+- A command that panics takes its thread with it, and the bundle's pipelines all fail after that, until the bundle is opened again.
 
 ## Rules
 

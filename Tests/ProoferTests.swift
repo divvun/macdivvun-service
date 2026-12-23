@@ -206,6 +206,20 @@ final class ProoferTests: XCTestCase {
         XCTAssertEqual(fake.opened.filter { $0 == "default" }.count, 2)
     }
 
+    func testAGrammarThatFailsOnATextIsLoadedAgainForTheNext() throws {
+        try installGrammar()
+        fake.errors = textErrors(("agreement", 0, 3))
+        fake.deadlyText = "mun leat"
+        let se = try XCTUnwrap(proofers()["se"])
+        XCTAssertEqual(try se.grammarErrors(in: "mun")?.count, 1)
+        XCTAssertEqual(try se.grammarErrors(in: "mun leat")?.count, 0)
+        XCTAssertEqual(try se.grammarErrors(in: "mun leat")?.count, 0)
+        XCTAssertEqual(fake.opened.filter { $0 == "default" }.count, 1, "the text is not tried again")
+        XCTAssertEqual(try se.grammarErrors(in: "mun lean")?.map(\.id), ["agreement"])
+        XCTAssertEqual(try se.grammarErrors(in: "mun lea")?.map(\.id), ["agreement"])
+        XCTAssertEqual(fake.opened.filter { $0 == "default" }.count, 2)
+    }
+
     func testAnUpdatedBundleIsOpenedAgainAndOthersAreLeftOpen() throws {
         try installGrammar()
         try disk.install("speller.drb", at: "/Library/Services/no.divvun.proofing.kl.bundle/Contents/Resources/kl.drb")

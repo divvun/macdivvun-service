@@ -75,6 +75,9 @@ final class FakeEngine {
     var errors: [TextError]? = []
     /// Run while the default pipeline loads.
     var whileLoading: () -> Void = {}
+    /// A text the default pipeline fails on, and on every text after it until it
+    /// is opened again.
+    var deadlyText: String?
 
     lazy var engine = Engine(
         words: { [unowned self] _ in
@@ -85,10 +88,13 @@ final class FakeEngine {
             opened.append("default")
             whileLoading()
             guard errors != nil else { throw Refusal(errorDescription: "the grammar is of another version") }
+            var isDead = false
             return { ignoring in
                 self.opened.append("start ignoring \(ignoring.sorted())")
                 return { text in
                     self.checkedTexts.append("default: \(text)")
+                    isDead = isDead || text == self.deadlyText
+                    if isDead { throw Refusal(errorDescription: "worker thread is no longer running") }
                     return self.errors!.filter { !ignoring.contains($0.id) }
                 }
             }

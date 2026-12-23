@@ -23,7 +23,7 @@ Both programs read `~/Library/Services` first and then `/Library/Services`. When
 
 - **macOS offers a language only if a bundle's Info.plist names it**, under `NSServices`, with `NSSpellChecker` and `NSPortName` set to `MacDivvun` and the `.drb`'s name in `NSLanguages`. MacDivvun cannot offer one by itself. A name there that has no `.drb`, such as `smj-SE`, is served by the bundle's main one, `<tag>.drb`. `/System/Library/CoreServices/pbs -read_bundle <bundle>` shows what macOS reads.
 - **Spelling** uses the bundle's `speller` pipeline, or its default pipeline if it has none.
-- **Grammar** uses the default pipeline. It is loaded in the background when an app first asks for grammar, which can take some seconds and hundreds of megabytes, and let go of after ten minutes unused. If it does not load, spelling goes on and the log says why.
+- **Grammar** uses the default pipeline. It is loaded in the background when an app first asks for grammar, which can take some seconds and hundreds of megabytes, and let go of after ten minutes unused. If it does not load, spelling goes on and the log says why. If it fails on a text, nothing is marked in that text, and it is loaded again for the next one.
 - **Spellers from before the proofing bundles**, any `.bundle` with a `.zhfst` or `.bhfst` whose Info.plist offers a language in MacDivvun's name, are used for languages with no proofing bundle, or one that cannot spell.
 
 ## Building
