@@ -20,11 +20,12 @@ struct Engine {
         words: { bundle in
             let speller = try PipelineBundle.fromBundle(bundle.url.path, pipeline: "speller")
             // Both share the models. The key is the pipeline's one command. Looking
-            // for suggestions can take hundreds of megabytes, so it is done for one
-            // word at a time.
+            // for suggestions without a limit can take a second and hundreds of
+            // megabytes in Lule Sámi, whose words are long, and macOS does not wait
+            // that long. This one takes a tenth of both and finds the same best ones.
             let checking = try speller.create(config: ["speller": ["suggestions": "none"]])
             let suggesting = try speller.create(config: [
-                "speller": ["suggestions": "incorrect", "max_concurrent_searches": 1],
+                "speller": ["suggestions": "incorrect", "max_concurrent_searches": 1, "search_budget": 60_000],
             ])
             return { text, suggest in
                 try (suggest ? suggesting : checking).forward(text).decode([SpelledWord].self)

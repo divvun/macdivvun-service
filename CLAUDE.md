@@ -33,7 +33,7 @@ README.md says what the two programs do, where languages come from, how to build
 - A command's settings go under its id in the pipeline: `speller` for `spell.suggest`, `suggestions` for `divvun.suggest`.
 - `fromBundle` opens a `.drb`. `fromPath` is for an unpacked one.
 - `spell.suggest` counts in bytes of UTF-8, and `divvun.suggest` in UTF-16 code units when asked for `utf-16`. `NSRange` is in UTF-16.
-- Checking a word takes about 0.05 ms and suggesting for it about 90 ms, so a check asks for no suggestions.
+- Checking a word takes about 0.05 ms and suggesting for it up to about 150 ms, so a check asks for no suggestions. `search_budget` is what keeps it to that: without one, Lule Sámi takes a second.
 - A command that panics takes its thread with it, and the bundle's pipelines all fail after that, until the bundle is opened again.
 
 ## Rules

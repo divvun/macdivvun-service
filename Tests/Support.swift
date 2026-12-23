@@ -119,7 +119,7 @@ final class FakeEngine {
                     "word": word!,
                     "is_correct": isCorrect,
                     "suggestions": suggesting && !isCorrect
-                        ? ["\(who) 1", "\(who) 1", "\(who) 2"].map { ["value": $0, "weight": 1] } : [],
+                        ? ["", "\(who) 1", "\(who) 1", "\(who) 2"].map { ["value": $0, "weight": 1] } : [],
                 ])
             }
             return try JSONDecoder().decode([SpelledWord].self, from: JSONSerialization.data(withJSONObject: checked))

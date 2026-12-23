@@ -136,7 +136,8 @@ private enum Spelling {
         case .words(let check):
             guard let wrong = try check(word, true).first(where: { !$0.isCorrect }),
                   let range = wrong.range(in: word) else { return [] }
-            return wrong.suggestions.map { word.replacingCharacters(in: range, with: $0.value) }
+            return wrong.suggestions.filter { !$0.value.isEmpty }
+                .map { word.replacingCharacters(in: range, with: $0.value) }
         case .text(let checker):
             return try checker.errors(in: word).first(where: \.isAboutSpelling)?.suggestions ?? []
         }
