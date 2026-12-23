@@ -42,6 +42,13 @@ scripts/test.sh        # the tests
 cargo update --manifest-path Native/Cargo.toml -p divvun-runtime
 ```
 
+That moves cg3 and hfst to their latest too. Take them back to the commits that Divvun Runtime's own `Cargo.lock` has, which are the ones it is tested with:
+
+```sh
+cargo update --manifest-path Native/Cargo.toml -p cg3 --precise <commit>
+cargo update --manifest-path Native/Cargo.toml -p hfst --precise <commit>
+```
+
 To try a checkout's changes before they land, run `DIVVUN_RUNTIME=<checkout> scripts/native.sh`.
 
 To work in Xcode, run `scripts/native.sh`, then `xcodegen generate`, and open `MacDivvun.xcodeproj`. The project is generated from `project.yml`: edit that instead.
