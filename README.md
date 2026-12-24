@@ -42,9 +42,10 @@ scripts/test.sh        # the tests
 cargo update --manifest-path Native/Cargo.toml -p divvun-runtime
 ```
 
-That moves cg3 and hfst to their latest too. Take them back to the commits that Divvun Runtime's own `Cargo.lock` has, which are the ones it is tested with:
+The speller (divvun-fst), cg3 and hfst are pinned by themselves. Give each the commit that Divvun Runtime's own `Cargo.lock` has, which is the one it is tested with:
 
 ```sh
+cargo update --manifest-path Native/Cargo.toml -p divvun-fst --precise <commit>
 cargo update --manifest-path Native/Cargo.toml -p cg3 --precise <commit>
 cargo update --manifest-path Native/Cargo.toml -p hfst --precise <commit>
 ```
